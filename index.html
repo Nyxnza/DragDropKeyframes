@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Simple Drag & Drop 3D</title>
+  <style>
+    :root{--bg:#041022;--text:#e6eef8;--c1:#ff6b6b;--c2:#4ecdc4;--c3:#ffd166}
+    html,body{height:100%;margin:0;background:linear-gradient(#041022,#071021);color:var(--text);font-family:Segoe UI,Arial}
+    .box{max-width:920px;margin:28px auto;padding:18px}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    h1{font-size:18px;margin:0}
+    .scene{display:flex;gap:18px;background:#06121a;padding:20px;border-radius:10px;align-items:center}
+    .pile,.slots{flex:1;display:flex;gap:14px;align-items:center;justify-content:center}
+    .card{width:120px;height:120px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;cursor:grab;color:#042;box-shadow:0 10px 24px #0008;user-select:none}
+    .card[data-v="1"]{background:var(--c1)}.card[data-v="2"]{background:var(--c2)}.card[data-v="3"]{background:var(--c3)}
+    .card.float{animation:float 3s ease-in-out infinite}
+    .slot{width:130px;height:130px;border-radius:10px;background:#071722;border:2px dashed #ffffff14;display:flex;align-items:center;justify-content:center;position:relative}
+    .slot.correct{border-style:solid;box-shadow:0 8px 30px #00ff9933}
+    @keyframes float{0%{transform:translateY(0)}50%{transform:translateY(-8px)}100%{transform:translateY(0)}}
+    @keyframes pop{0%{transform:scale(.6) rotateX(20deg);opacity:0}70%{transform:scale(1.05) rotateX(-6deg)}100%{transform:scale(1);opacity:1}}
+    .placed{animation:pop .36s cubic-bezier(.2,.9,.2,1) forwards}
+    .controls{display:flex;gap:8px;align-items:center}
+    button{background:#ffffff10;color:var(--text);border:0;padding:8px 10px;border-radius:8px;cursor:pointer}
+    @media (max-width:720px){.scene{flex-direction:column}.pile,.slots{flex-wrap:wrap}}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <header>
+      <h1>Match the boxes or get touched by gremar cortez</h1>
+      <div class="controls">Score: <strong id="score">0</strong>&nbsp;<button id="reset">Reset</button></div>
+    </header>
+    <footer>Code by: Diesta</footer>
+
+    <main class="scene">
+      <div class="pile" id="pile">
+        <div class="card float" draggable="true" data-v="1" id="c1">1</div>
+        <div class="card float" draggable="true" data-v="2" id="c2">2</div>
+        <div class="card float" draggable="true" data-v="3" id="c3">3</div>
+      </div>
+
+      <div class="slots" id="slots">
+        <div class="slot" data-v="1" id="s1">1</div>
+        <div class="slot" data-v="2" id="s2">2</div>
+        <div class="slot" data-v="3" id="s3">3</div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const scoreEl = document.getElementById('score');
+    const pile = document.getElementById('pile');
+    const slots = document.querySelectorAll('.slot');
+    let score = 0;
+    function update(){ scoreEl.textContent = score }
+
+    document.querySelectorAll('.card').forEach(card=>{
+      card.addEventListener('dragstart', e=>{
+        e.dataTransfer.setData('text/plain', card.id);
+        setTimeout(()=>card.classList.remove('float'),0);
+      });
+      card.addEventListener('dragend', ()=>{ if(card.parentElement===pile) card.classList.add('float') });
+    });
+
+    slots.forEach(s=>{
+      s.addEventListener('dragover', e=>e.preventDefault());
+      s.addEventListener('drop', e=>{
+        e.preventDefault();
+        const id = e.dataTransfer.getData('text/plain');
+        const card = document.getElementById(id);
+        if(!card) return; if(s.querySelector('.card')) return;
+        if(card.dataset.v === s.dataset.v){
+          s.appendChild(card); card.classList.add('placed'); card.style.pointerEvents='none';
+          s.classList.add('correct'); score++; update();
+        } else {
+          s.animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}],{duration:320});
+        }
+      });
+    });
+
+    document.getElementById('reset').addEventListener('click', ()=>{
+      score = 0; update();
+      document.querySelectorAll('.card').forEach(c=>{ pile.appendChild(c); c.classList.remove('placed'); c.style.pointerEvents=''; requestAnimationFrame(()=>c.classList.add('float'))});
+      document.querySelectorAll('.slot').forEach(s=>s.classList.remove('correct'));
+    });
+
+    update();
+  </script>
+</body>
+</html>
